@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    
+    <!-- NECESARIO para Chrome → permiso para conectar con localhost:4000 -->
+    <meta http-equiv="Content-Security-Policy" content="connect-src 'self' http://localhost:4000 http://127.0.0.1:4000">
+
+    <title>Calculadora de Moneda</title>
+
+    <!-- Tu CSS -->
+    <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+
+    <img src="img/money.png" alt="" class="money-img" />
+    <h1>Calculadora de Intercambio de moneda</h1>
+    <p>Escoge las monedas y la cantidad:</p>
+
+    <div class="container">
+
+        <!-- BLOQUE 1 -->
+        <div class="currency">
+            <select id="currency-one">
+                <option value="USD" selected>USD</option>
+                <option value="EUR">EUR</option>
+                <option value="JPY">JPY</option>
+                <option value="GBP">GBP</option>
+                <option value="ARS">ARS</option>
+                <option value="MXN">MXN</option>
+                <option value="COP">COP</option>
+                <!-- puedes añadir todas las demás que quieras -->
+            </select>
+
+            <input type="number" id="amount-one" placeholder="0" value="1" />
+        </div>
+
+        <!-- BOTÓN SWAP -->
+        <div class="swap-rate-container">
+            <button class="btn" id="swap">Intercambiar</button>
+            <div class="rate" id="rate"></div>
+        </div>
+
+        <!-- BLOQUE 2 -->
+        <div class="currency">
+            <select id="currency-two">
+                <option value="EUR" selected>EUR</option>
+                <option value="USD">USD</option>
+                <option value="JPY">JPY</option>
+                <option value="GBP">GBP</option>
+                <option value="ARS">ARS</option>
+                <option value="MXN">MXN</option>
+                <option value="COP">COP</option>
+            </select>
+
+            <input type="number" id="amount-two" placeholder="0" />
+        </div>
+
+    </div>
+
+    <!-- Tu JavaScript -->
+    <script src="script.js"></script>
+
+</body>
+</html>
