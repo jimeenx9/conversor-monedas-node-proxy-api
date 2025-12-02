@@ -49,8 +49,6 @@ Con este proyecto se trabajan conceptos muy importantes:
 - CSS3
 - JavaScript (Vanilla JS)
 
-## 🛠️ Tecnologías utilizadas
-
 ### Backend
 
 ---
@@ -343,8 +341,6 @@ API_KEY="TU_API_KEY_AQUI"
 - `PORT` → Puerto en el que se levanta el servidor Express.
 - `API_KEY` → Clave privada de la API de ExchangeRate (no debe subirse a GitHub).
 
-> ⚠️ IMPORTANTE: La API KEY real nunca se debe subir a repos públicos.
-> 
 
 ---
 
@@ -468,16 +464,318 @@ ls frontend
 
 ---
 
+## 🖧 Explicación del Backend (index2.js)
+
+Servidor Node.js con Express que actúa como **proxy seguro** entre el navegador y la API externa de divisas.
+
+---
+
+### 🧩 1. Carga de variables de entorno
+
+```jsx
+require('dotenv').config({path: 'configuracion.env'})
+
+```
+
+Permite leer valores como `PORT` y `API_KEY` desde el archivo `configuracion.env`, sin exponerlos en GitHub.
+
+---
+
+### 📦 2. Importación de dependencias
+
+```jsx
+const express = require('express');
+const axios = require('axios');
+const cors = require('cors');
+
+```
+
+- **express** → crea un servidor backend.
+- **axios** → hace peticiones HTTP a la API externa.
+- **cors** → permite que el frontend en `index.html` pueda comunicarse con el backend sin errores de seguridad.
+
+---
+
+### ⚙️ 3. Configuración del servidor
+
+```jsx
+const app = express();
+const PORT = process.env.PORT || 3000;
+const API_KEY = process.env.API_KEY;
+app.use(cors());
+
+```
+
+- Inicializa Express.
+- Configura el puerto (4000).
+- Activa CORS.
+- Lee la API KEY desde el entorno.
+
+---
+
+## 🧪 4. Ruta de prueba
+
+```jsx
+app.get('/', async (req, res) => {
+    res.send('Servidor Express funcionando');
+});
+
+```
+
+Sirve solo para comprobar que el servidor ha arrancado.
+
+---
+
+## 🔄 5. Ruta /convert (núcleo del proyecto)
+
+```jsx
+app.get('/convert', async (req, res) => {
+
+```
+
+Esta es la ruta que el frontend llama para obtener el tipo de cambio.
+
+### Parámetros recibidos:
+
+```jsx
+const base = req.query.base;
+const target = req.query.target;
+
+```
+
+Ejemplo de llamada:
+
+```
+/convert?base=USD&target=EUR
+
+```
+
+### Validación:
+
+```jsx
+if (!base || !target) {
+    return res.status(400).json({ error: "Debes incluir base y target" });
+}
+
+```
+
+### Llamada a la API externa usando axios
+
+```jsx
+const url = `https://v6.exchangerate-api.com/v6/${API_KEY}/latest/${base}`;
+const respuesta = await axios.get(url);
+const rate = respuesta.data.conversion_rates[target];
+
+```
+
+Se obtiene:
+
+- La moneda base (`USD`)
+- La moneda destino (`EUR`)
+- El tipo de cambio (`0.91`, por ejemplo)
+
+### Respuesta enviada al frontend:
+
+```jsx
+res.json({
+    base,
+    target,
+    rate
+});
+
+```
+
+Así el navegador recibe datos limpios y sin exponer la API KEY.
+
+---
+
+## ▶️ 6. Arranque del servidor
+
+```jsx
+app.listen(PORT, () => {
+    console.log(`Servidor escuchando en http://localhost:${PORT}`);
+});
+
+```
+
+---
+
+## 🖥️ Explicación del Frontend (script.js)
+
+Controla la lógica visual y las conversiones dentro de la página web.
+
+---
+
+### 🧩 1. Selección de elementos del DOM
+
+```jsx
+const currencyOne = document.getElementById("currency-one");
+const amountOne = document.getElementById("amount-one");
+const currencyTwo = document.getElementById("currency-two");
+const amountTwo = document.getElementById("amount-two");
+const rateText = document.getElementById("rate");
+const swapBtn = document.getElementById("swap");
+
+```
+
+El script obtiene referencias a:
+
+- select de moneda origen
+- input de cantidad origen
+- select de moneda destino
+- input de cantidad convertida
+- texto donde se muestra el tipo de cambio
+- botón de intercambiar monedas
+
+---
+
+### 🔢 2. Función principal **calculate()**
+
+```jsx
+async function calculate() {
+    const base = currencyOne.value;
+    const target = currencyTwo.value;
+    const amount = amountOne.value;
+
+```
+
+Obtiene la moneda origen, la destino y la cantidad introducida.
+
+---
+
+### Llama al backend para obtener la tasa:
+
+```jsx
+const respuesta = await fetch(`http://localhost:4000/convert?base=${base}&target=${target}`);
+const datos = await respuesta.json();
+
+```
+
+---
+
+### Obtiene la tasa:
+
+```jsx
+const rate = datos.rate;
+rateText.innerText = `1 ${base} = ${rate} ${target}`;
+
+```
+
+Muestra algo como:
+
+```
+1 USD = 0.92 EUR
+
+```
+
+---
+
+### Calcula la conversión real:
+
+```jsx
+amountTwo.value = (amount * rate).toFixed(2);
+
+```
+
+Si pones 10 USD → te muestra 9.20 EUR.
+
+---
+
+### 🔁 3. Función de intercambio
+
+```jsx
+swapBtn.addEventListener("click", () => {
+    const temp = currencyOne.value;
+    currencyOne.value = currencyTwo.value;
+    currencyTwo.value = temp;
+
+    calculate();
+});
+
+```
+
+Intercambia monedas sin recargar la página:
+
+USD → EUR
+
+pasa a
+
+EUR → USD
+
+Y recalcula automáticamente.
+
+---
+
+### 🚀 4. Eventos que recalculan en tiempo real
+
+```jsx
+currencyOne.addEventListener("change", calculate);
+amountOne.addEventListener("input", calculate);
+currencyTwo.addEventListener("change", calculate);
+
+```
+
+Cualquier cambio → actualiza la conversión.
+
+---
+
+### ▶️ 5. Primera ejecución al cargar la página
+
+```jsx
+calculate();
+
+```
+
+Nada más abrir la página, ya muestra una conversión por defecto.
+
+---
+
+## 🏁 RESUMEN FINAL — Qué hace cada script
+
+---
+
+### 🟩 Backend (index2.js)
+
+✔ Arranca un servidor Express
+
+✔ Protege la API KEY
+
+✔ Llama a la API real con axios
+
+✔ Devuelve al frontend solo `{ base, target, rate }`
+
+✔ Resuelve CORS
+
+✔ Actúa como un **proxy seguro**
+
+---
+
+### 🟦 Frontend (script.js)
+
+✔ Detecta monedas seleccionadas
+
+✔ Envía peticiones al backend
+
+✔ Calcula importes
+
+✔ Actualiza la interfaz
+
+✔ Permite intercambiar monedas
+
+✔ Reacciona en tiempo real a cambios del usuario
+
+
+---
+
 ## ✅ Posibles mejoras futuras
 
-- Añadir **banderas** según la moneda seleccionada.
+- Añadir **banderas** según la git commit -m "Proyecto Proxy de Conversor de Monedas"
+moneda seleccionada.
 - Mostrar un **historial de conversiones**.
 - Dar opción de **invertir** sin botón (ej: doble clic).
 - Añadir mensajes de error bonitos si la API falla.
 - Desplegar el backend en un servicio como **Render / Railway / Heroku** y el frontend en **GitHub Pages**.
 ---
-
-
 
 
 
